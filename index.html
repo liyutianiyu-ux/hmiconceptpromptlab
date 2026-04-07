@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>概念座舱 Prompt Library · HMI Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0A0C10;
+  --bg2: #0F1218;
+  --bg3: #141820;
+  --surface: #1A1F2E;
+  --surface2: #212840;
+  --border: rgba(100,120,200,0.12);
+  --border2: rgba(100,120,200,0.22);
+  --text: #E8EAF0;
+  --text2: #8892AA;
+  --text3: #5A6278;
+  --accent: #4D9EFF;
+  --accent2: #00D4AA;
+  --accent3: #FF6B6B;
+  --accent4: #FFB347;
+  --accent5: #B47FFF;
+  --glow: rgba(77,158,255,0.15);
+  --mono: 'DM Mono', monospace;
+  --sans: 'Outfit', sans-serif;
+  --cjk: 'Noto Sans SC', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--cjk);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* scanline texture */
+body::after {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: 220px; background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 100; padding: 0;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  padding: 1.4rem 1.2rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo-title {
+  font-family: var(--sans); font-weight: 800; font-size: 0.95rem;
+  letter-spacing: -0.02em; color: var(--text);
+  display: flex; align-items: center; gap: 8px;
+  line-height: 1.2;
+}
+.logo-chip {
+  background: var(--accent); color: #000;
+  font-size: 0.55rem; font-weight: 700; letter-spacing: 0.08em;
+  padding: 2px 5px; border-radius: 3px;
+}
+.sidebar-sub {
+  font-size: 0.65rem; color: var(--text3);
+  margin-top: 4px; letter-spacing: 0.04em;
+}
+
+.sidebar-section {
+  padding: 1rem 1rem 0.4rem;
+  font-size: 0.6rem; font-family: var(--mono);
+  color: var(--text3); letter-spacing: 0.12em; text-transform: uppercase;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0.55rem 1.2rem;
+  font-size: 0.8rem; color: var(--text2);
+  cursor: pointer; transition: all .15s;
+  border-left: 2px solid transparent;
+  position: relative;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.nav-item.active {
+  color: var(--accent); border-left-color: var(--accent);
+  background: rgba(77,158,255,0.06);
+}
+.nav-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  flex-shrink: 0; opacity: 0.6;
+}
+.nav-item.active .nav-dot { opacity: 1; }
+.nav-count {
+  margin-left: auto; font-family: var(--mono); font-size: 0.62rem;
+  color: var(--text3); background: var(--bg3);
+  padding: 1px 6px; border-radius: 10px;
+}
+
+.sidebar-footer {
+  margin-top: auto; padding: 1rem 1.2rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.65rem; color: var(--text3); line-height: 1.6;
+}
+
+/* ── MAIN ── */
+.main {
+  margin-left: 220px;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,12,16,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0.8rem 2rem;
+  display: flex; align-items: center; gap: 1rem;
+}
+
+.search-wrap {
+  flex: 1; max-width: 460px; position: relative;
+}
+.search-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--text3); width: 15px; height: 15px;
+}
+.search-input {
+  width: 100%; padding: 8px 12px 8px 36px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-family: var(--cjk); font-size: 0.82rem;
+  outline: none; transition: border-color .2s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--text3); }
+
+.topbar-stats {
+  margin-left: auto; display: flex; align-items: center; gap: 1.2rem;
+}
+.stat-item {
+  text-align: center;
+  font-family: var(--mono); font-size: 0.65rem; color: var(--text3);
+  line-height: 1.3;
+}
+.stat-num {
+  display: block; font-size: 1.1rem; font-family: var(--sans);
+  font-weight: 700; color: var(--accent); line-height: 1;
+}
+
+.view-toggle {
+  display: flex; gap: 2px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 7px; padding: 3px;
+}
+.view-btn {
+  width: 28px; height: 28px; border: none; background: none;
+  border-radius: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text3); transition: all .15s;
+}
+.view-btn.active { background: var(--accent); color: #000; }
+.view-btn svg { width: 14px; height: 14px; }
+
+/* ── CONTENT ── */
+.content {
+  padding: 2rem;
+  flex: 1;
+}
+
+/* ── SECTION HEADER ── */
+.section-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 1.2rem; padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+.section-title {
+  font-family: var(--sans); font-weight: 700; font-size: 1.25rem;
+  color: var(--text); letter-spacing: -0.02em;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-title .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.section-badge {
+  font-family: var(--mono); font-size: 0.65rem;
+  color: var(--text3); background: var(--surface);
+  padding: 3px 10px; border-radius: 4px; border: 1px solid var(--border);
+}
+
+/* ── GRID ── */
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 3rem;
+}
+.prompt-grid.list-view {
+  grid-template-columns: 1fr;
+}
+
+.prompt-card {
+  background: var(--bg2);
+  padding: 1.2rem;
+  cursor: pointer;
+  transition: background .15s;
+  position: relative;
+  animation: fadeUp .3s ease both;
+  display: flex; flex-direction: column; gap: 0.7rem;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+.prompt-card:hover { background: var(--bg3); }
+.prompt-card.list-view {
+  flex-direction: row; align-items: flex-start; gap: 1.2rem;
+}
+
+.card-top {
+  display: flex; align-items: center; gap: 8px;
+  justify-content: space-between;
+}
+.card-tags-row {
+  display: flex; gap: 5px; flex-wrap: wrap;
+}
+.ctag {
+  font-family: var(--mono); font-size: 0.6rem;
+  padding: 2px 7px; border-radius: 3px;
+  border: 1px solid; letter-spacing: 0.04em;
+}
+
+.card-title {
+  font-family: var(--sans); font-weight: 600; font-size: 0.88rem;
+  color: var(--text); line-height: 1.3;
+}
+
+.prompt-text-wrap {
+  flex: 1;
+}
+.prompt-text {
+  font-family: var(--mono); font-size: 0.72rem;
+  color: var(--text2); line-height: 1.7;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.7rem 0.8rem;
+  cursor: text; user-select: text;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.prompt-card:hover .prompt-text {
+  border-color: var(--border2);
+  -webkit-line-clamp: unset; overflow: visible;
+}
+
+.card-actions {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: auto;
+}
+.copy-btn {
+  padding: 5px 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 5px; font-family: var(--mono);
+  font-size: 0.65rem; color: var(--text2); cursor: pointer;
+  transition: all .15s; letter-spacing: 0.04em;
+  display: flex; align-items: center; gap: 5px;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(77,158,255,0.06); }
+.copy-btn.copied { background: rgba(0,212,170,0.1); border-color: var(--accent2); color: var(--accent2); }
+.copy-btn svg { width: 11px; height: 11px; }
+
+.fav-btn {
+  width: 28px; height: 28px; border-radius: 5px;
+  background: var(--surface); border: 1px solid var(--border);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .15s; color: var(--text3);
+}
+.fav-btn:hover { border-color: var(--accent4); color: var(--accent4); }
+.fav-btn.active { background: rgba(255,179,71,0.1); border-color: var(--accent4); color: var(--accent4); }
+.fav-btn svg { width: 12px; height: 12px; }
+
+.char-count {
+  margin-left: auto; font-family: var(--mono);
+  font-size: 0.6rem; color: var(--text3);
+}
+
+/* ── EMPTY ── */
+.empty-state {
+  padding: 4rem; text-align: center; color: var(--text3);
+  font-size: 0.85rem;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 2rem; right: 2rem; z-index: 9999;
+  background: var(--accent2); color: #000;
+  padding: 10px 18px; border-radius: 8px;
+  font-family: var(--mono); font-size: 0.75rem; font-weight: 500;
+  transform: translateY(20px); opacity: 0;
+  transition: all .25s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── BUILDER PANEL ── */
+.builder-panel {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.5rem; margin-bottom: 2.5rem;
+}
+.builder-title {
+  font-family: var(--sans); font-weight: 700; font-size: 1rem;
+  color: var(--text); margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.builder-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.6rem; margin-bottom: 1rem;
+}
+.builder-select {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 7px; padding: 8px 10px;
+  color: var(--text); font-family: var(--cjk); font-size: 0.78rem;
+  outline: none; cursor: pointer; transition: border-color .15s; width: 100%;
+}
+.builder-select:focus { border-color: var(--accent); }
+.builder-select option { background: var(--bg2); }
+
+.builder-output {
+  background: var(--bg); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 1rem 1.1rem;
+  font-family: var(--mono); font-size: 0.78rem;
+  color: var(--accent2); line-height: 1.8; min-height: 60px;
+  margin-bottom: 0.8rem; white-space: pre-wrap; word-break: break-all;
+}
+.builder-label {
+  font-size: 0.62rem; color: var(--text3); font-family: var(--mono);
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;
+}
+.builder-actions {
+  display: flex; gap: 0.6rem;
+}
+.btn-primary {
+  padding: 8px 18px; background: var(--accent); border: none;
+  border-radius: 7px; color: #000; font-family: var(--mono);
+  font-size: 0.72rem; font-weight: 600; cursor: pointer;
+  transition: opacity .15s; letter-spacing: 0.04em;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-ghost {
+  padding: 8px 18px; background: none;
+  border: 1px solid var(--border2); border-radius: 7px;
+  color: var(--text2); font-family: var(--mono);
+  font-size: 0.72rem; cursor: pointer; transition: all .15s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+/* ── MOBILE ── */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; }
+  .topbar { padding: 0.8rem 1rem; }
+  .content { padding: 1rem; }
+  .topbar-stats { display: none; }
+  .prompt-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-title">
+      <span>Concept Cabin</span>
+      <span class="logo-chip">BETA</span>
+    </div>
+    <div class="sidebar-sub">HMI 概念提示词库 · 持续更新</div>
+  </div>
+
+  <div class="sidebar-section">按风格浏览</div>
+  <div id="navItems"></div>
+
+  <div class="sidebar-footer">
+    <div>共 <span id="totalCount" style="color:var(--accent);font-weight:600">96</span> 条提示词</div>
+    <div style="margin-top:4px">适用：Midjourney / DALL·E / Stable Diffusion / Sora</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+    </svg>
+    <div class="search-wrap">
+      <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+      </svg>
+      <input class="search-input" id="searchInput" placeholder="搜索提示词关键词…" oninput="onSearch()">
+    </div>
+
+    <div class="topbar-stats">
+      <div class="stat-item"><span class="stat-num" id="visibleCount">0</span>条提示词</div>
+      <div class="stat-item"><span class="stat-num" id="favCount">0</span>已收藏</div>
+    </div>
+
+    <div class="view-toggle">
+      <button class="view-btn active" id="gridBtn" onclick="setView('grid')" title="网格视图">
+        <svg fill="currentColor" viewBox="0 0 16 16"><path d="M1 2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1H2a1 1 0 01-1-1V2zm5 0a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1H7a1 1 0 01-1-1V2zm5 0a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1h-2a1 1 0 01-1-1V2zM1 7a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1H2a1 1 0 01-1-1V7zm5 0a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1H7a1 1 0 01-1-1V7zm5 0a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1h-2a1 1 0 01-1-1V7zM1 12a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1H2a1 1 0 01-1-1v-2zm5 0a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1H7a1 1 0 01-1-1v-2zm5 0a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1h-2a1 1 0 01-1-1v-2z"/></svg>
+      </button>
+      <button class="view-btn" id="listBtn" onclick="setView('list')" title="列表视图">
+        <svg fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 01.5-.5h10a.5.5 0 010 1H3a.5.5 0 01-.5-.5zm0-4a.5.5 0 01.5-.5h10a.5.5 0 010 1H3a.5.5 0 01-.5-.5zm0-4a.5.5 0 01.5-.5h10a.5.5 0 010 1H3a.5.5 0 01-.5-.5z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="mainContent"></div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板 ✓</div>
+
+<script>
+// ── DATA ──
+const CATEGORIES = [
+  {
+    id: 'visual-style',
+    name: '视觉风格',
+    color: '#4D9EFF',
+    icon: '🎨',
+    desc: '定义整体画面的视觉语言和美学方向',
+    prompts: [
+      { id: 's1', title: '极简科技风', tags: ['Minimalism','HMI'], en: 'Minimal Tech', prompt: '16:9中控屏智能座舱界面，极简科技风设计，悬浮式UI布局，导航地图与天气卡片组件，干净界面，柔和环境光，高端汽车HMI设计' },
+      { id: 's2', title: '未来科幻风', tags: ['Sci-Fi','Neon'], en: 'Sci-Fi Future', prompt: '未来概念智能座舱界面，科幻城市驾驶场景，悬浮UI卡片布局，导航地图与车辆状态组件，未来科技风UI设计，氛围灯光效果' },
+      { id: 's3', title: '豪华座舱风', tags: ['Luxury','Premium'], en: 'Luxury Cabin', prompt: '豪华品牌智能座舱界面设计，21:9超宽屏布局，沉浸式导航地图，金属质感UI组件，高端汽车HMI设计，沉稳深色配色' },
+      { id: 's4', title: '玻璃拟态风', tags: ['Glassmorphism','Blur'], en: 'Glassmorphism', prompt: '智能座舱HMI界面设计，玻璃拟态UI卡片布局，半透明导航地图组件，柔和环境光，未来感汽车界面设计，frosted glass效果' },
+      { id: 's5', title: '卡片式信息风', tags: ['Card UI','Modular'], en: 'Card Layout', prompt: '16:9车载中控屏界面，卡片式信息布局，包含导航地图卡片、天气组件、音乐播放器卡片，极简科技风智能座舱设计' },
+      { id: 's6', title: '沉浸式地图风', tags: ['Immersive','Map'], en: 'Immersive Map', prompt: '智能座舱导航界面设计，沉浸式全屏地图布局，车辆周围环境可视化，简洁UI组件叠层，未来科技风汽车界面' },
+      { id: 's7', title: '自动驾驶可视化', tags: ['ADAS','3D Viz'], en: 'Autonomous Viz', prompt: '自动驾驶可视化界面设计，21:9超宽屏显示，道路环境识别，车辆与行人可视化渲染，科技感智能座舱UI，传感器融合视图' },
+      { id: 's8', title: '概念车UI风', tags: ['Concept','Experimental'], en: 'Concept Car UI', prompt: '概念车智能座舱界面设计，未来城市背景，悬浮UI布局，导航地图与车辆控制面板，未来科技风高端HMI设计，实验性交互元素' },
+      { id: 's9', title: '赛博朋克风', tags: ['Cyberpunk','Neon'], en: 'Cyberpunk', prompt: '赛博朋克风格智能座舱界面，霓虹色线条UI，深黑背景，数字雨效果，像素化信息面板，地下城市导航，高对比度配色方案' },
+      { id: 's10', title: '仿生有机风', tags: ['Bionic','Organic'], en: 'Bionic Organic', prompt: '仿生有机风格HMI设计，流动曲线UI元素，自然生长纹理，呼吸感动效，柔和渐变配色，生命感十足的界面组件，有机形态导航地图' },
+      { id: 's11', title: '工业极简风', tags: ['Industrial','Brutalist'], en: 'Industrial Minimal', prompt: '工业极简风格座舱界面，粗线条几何UI，单色系深灰配色，清晰功能分区，无装饰性设计语言，高可读性仪表盘布局' },
+      { id: 's12', title: '星际探索风', tags: ['Space','Explorer'], en: 'Space Explorer', prompt: '星际探索主题座舱HMI设计，宇宙星云背景，轨道式UI布局，星图导航组件，深空配色系统，太空舱控制面板质感' },
+      { id: 's13', title: '新中式国风', tags: ['Chinese','Neo-Oriental'], en: 'Neo-Oriental', prompt: '新中式国风智能座舱界面，水墨渐变背景，传统纹样UI边框，红金配色点缀，书法字体与现代字体混排，东方美学与科技感融合HMI设计' },
+      { id: 's14', title: '复古像素风', tags: ['Retro','Pixel'], en: 'Retro Pixel', prompt: '复古像素艺术风格座舱界面，8bit像素图形UI，点阵字体，怀旧游戏机色调，CRT屏幕质感，像素化导航地图，复古科技感界面设计' },
+      { id: 's15', title: '透明全息投影', tags: ['Hologram','Transparent'], en: 'Holographic', prompt: '全息投影透明界面设计，蓝绿色半透明UI元素，光线衍射效果，三维立体信息层，全息质感导航，未来感极强的透明HMI视觉方案' },
+    ]
+  },
+  {
+    id: 'screen-type',
+    name: '屏幕形态',
+    color: '#00D4AA',
+    icon: '🖥',
+    desc: '针对不同车载屏幕尺寸和形态的专用提示词',
+    prompts: [
+      { id: 'sc1', title: '16:9 中控大屏', tags: ['16:9','Center'], en: 'Center Screen 16:9', prompt: '16:9比例汽车中控触摸屏界面设计，水平布局，左侧导航地图，右侧功能控制面板，底部快捷菜单栏，高端HMI交互界面' },
+      { id: 'sc2', title: '21:9 超宽屏', tags: ['21:9','UltraWide'], en: 'Ultrawide 21:9', prompt: '21:9超宽屏智能座舱界面，三栏式布局，仪表盘+中控+副驾娱乐，沉浸式视觉体验，贯穿式屏幕设计，高端豪华车HMI' },
+      { id: 'sc3', title: '数字仪表盘', tags: ['Dashboard','Cluster'], en: 'Digital Cluster', prompt: '数字仪表盘设计，速度表与转速表可视化，驾驶辅助信息显示，简洁清晰读数界面，夜间模式友好设计，高对比度仪表UI' },
+      { id: 'sc4', title: 'HUD抬头显示', tags: ['HUD','AR'], en: 'HUD Display', prompt: 'AR增强现实HUD抬头显示界面，前挡风玻璃信息叠加，导航箭头投影，车速与路况提示，最小化干扰设计，半透明UI元素' },
+      { id: 'sc5', title: '全景贯穿屏', tags: ['Panoramic','Full-width'], en: 'Panoramic Screen', prompt: '全景贯穿式座舱屏幕设计，从驾驶员到副驾一体化屏幕，流畅内容分区，个性化显示区域，豪华品牌座舱体验' },
+      { id: 'sc6', title: '竖屏中控', tags: ['Portrait','Vertical'], en: 'Portrait Center', prompt: '竖向超长屏中控界面设计，竖版UI布局，上方导航地图区域，中部功能卡片，底部系统控制，特斯拉风格HMI设计' },
+      { id: 'sc7', title: '仪表+中控双联屏', tags: ['Dual Screen','Twin'], en: 'Dual Screen', prompt: '双联屏智能座舱设计，左侧数字仪表盘，右侧中控触摸屏，统一设计语言，数据联动显示，无边框一体化视觉效果' },
+      { id: 'sc8', title: '后排娱乐屏', tags: ['Rear','Entertainment'], en: 'Rear Entertainment', prompt: '后排乘客娱乐屏界面设计，头枕式显示屏，流媒体视频布局，游戏交互界面，独立空调控制面板，个人娱乐中心HMI' },
+      { id: 'sc9', title: '副驾专属屏', tags: ['Co-pilot','Passenger'], en: 'Co-pilot Screen', prompt: '副驾专属触控屏界面设计，乘客独立内容控制，娱乐资讯浏览，辅助导航搜索，不干扰驾驶员的信息分层，副驾驶专属交互体验HMI' },
+    ]
+  },
+  {
+    id: 'function-module',
+    name: '功能模块',
+    color: '#B47FFF',
+    icon: '⚙️',
+    desc: '特定车载功能模块的界面提示词',
+    prompts: [
+      { id: 'f1', title: '导航地图模块', tags: ['Navigation','Map'], en: 'Navigation Map', prompt: '车载导航地图UI组件，3D实时地图渲染，道路高亮与转弯指示，ETA与距离显示，周边POI标注，简洁路线规划界面，夜间地图模式' },
+      { id: 'f2', title: '能量管理界面', tags: ['EV','Energy'], en: 'Energy Management', prompt: '新能源汽车能量管理界面，电池电量可视化，充电状态动画，续航里程预测，能量回收流动效果，功耗分析图表，充电站地图' },
+      { id: 'f3', title: '智能空调控制', tags: ['HVAC','Climate'], en: 'Climate Control', prompt: '智能座舱空调控制界面，温度调节可视化，风向与风量控制，座椅加热/通风图示，多区域温控面板，空气质量传感器显示' },
+      { id: 'f4', title: '音频娱乐系统', tags: ['Audio','Music'], en: 'Audio Entertainment', prompt: '车载音频娱乐界面，音乐播放器UI，均衡器可视化，专辑封面大图展示，歌词显示，车内音效空间模拟，多媒体源切换面板' },
+      { id: 'f5', title: '驾驶辅助面板', tags: ['ADAS','Safety'], en: 'Driver Assist', prompt: '驾驶辅助系统状态面板，ACC自适应巡航设置，车道保持激活状态，前方车辆距离可视化，驾驶员监控状态，安全预警提示UI' },
+      { id: 'f6', title: '语音助手界面', tags: ['Voice','AI'], en: 'Voice Assistant', prompt: '车载AI语音助手交互界面，声纹波形动画，语音识别状态指示，对话气泡布局，语义理解可视化，智能推荐卡片，自然语言交互UI' },
+      { id: 'f7', title: '泊车辅助系统', tags: ['Parking','360°'], en: 'Parking Assist', prompt: '智能泊车辅助界面，360°全景摄像头视图，泊车轨迹线动画，超声波传感器可视化，泊车进度指示，倒车引导UI，车位识别高亮' },
+      { id: 'f8', title: '车辆状态监控', tags: ['Vehicle Status','Monitor'], en: 'Vehicle Monitor', prompt: '车辆实时状态监控界面，轮胎气压可视化，车门开关状态，油液水位指示，故障诊断信息，车身3D模型状态显示，预防性维保提醒' },
+      { id: 'f9', title: '手机互联界面', tags: ['CarPlay','Android Auto'], en: 'Phone Mirror', prompt: 'CarPlay/Android Auto镜像界面设计，手机应用投屏布局，通知栏集成，常用APP快速启动，Siri/Google Assistant集成，无缝切换动效' },
+      { id: 'f10', title: '座舱氛围灯控制', tags: ['Ambient','Mood'], en: 'Ambient Light', prompt: '座舱氛围灯控制界面，16M色彩选择器，区域独立控制，情绪模式预设，随音乐律动效果，驾驶场景自动切换，灯光强度调节' },
+      { id: 'f11', title: '行程记录系统', tags: ['Trip','Log'], en: 'Trip Logger', prompt: '行程记录与分析界面，驾驶轨迹地图回放，驾驶行为评分可视化，油耗/能耗统计图表，里程与时间分析，驾驶习惯优化建议' },
+      { id: 'f12', title: '远程控车App', tags: ['Remote','App'], en: 'Remote Control App', prompt: '手机端远程控车应用界面，车辆状态实时监控，远程启动/锁车，空调预约设置，位置追踪地图，用车报告仪表盘，推送通知管理' },
+    ]
+  },
+  {
+    id: 'atmosphere',
+    name: '场景氛围',
+    color: '#FF6B6B',
+    icon: '🌃',
+    desc: '通过场景营造特定的驾驶情境感',
+    prompts: [
+      { id: 'a1', title: '雨夜城市驾驶', tags: ['Night','Rain','City'], en: 'Rainy Night City', prompt: '雨夜城市场景智能座舱界面，窗外霓虹倒影，界面暖光柔和，路况预警信息，雨刷频率控制，路况感知可视化，低照度UI模式' },
+      { id: 'a2', title: '晴天高速巡航', tags: ['Highway','Day'], en: 'Highway Cruise', prompt: '晴天高速公路场景座舱界面，明亮清晰显示模式，巡航控制面板，速度与距离可视化，绿色高速驾驶评分，舒适行车氛围UI' },
+      { id: 'a3', title: '越野探险模式', tags: ['Off-road','Terrain'], en: 'Off-Road Adventure', prompt: '越野探险驾驶模式界面，地形识别可视化，倾斜角度指示，四驱系统状态，路况扭矩分配，越野导航地图，车辆攀爬角度仪' },
+      { id: 'a4', title: '城市早高峰', tags: ['Traffic','Peak'], en: 'Morning Rush', prompt: '城市早高峰通勤场景界面，实时路况热力图，拥堵预测分析，智能绕路建议，停车场余位查询，日程与ETA整合，能耗优化路线' },
+      { id: 'a5', title: '深夜归家场景', tags: ['Late Night','Home'], en: 'Night Return', prompt: '深夜归家驾驶场景，护眼深色模式，自动降低屏幕亮度，回家路线快捷导航，疲劳驾驶预警，轻音乐模式自动激活，到家提醒' },
+      { id: 'a6', title: '雪地冬日驾驶', tags: ['Snow','Winter'], en: 'Winter Driving', prompt: '冬日雪地驾驶场景界面，路面结冰预警，雪地驾驶模式激活，胎压与抓地力监控，车辆加热系统控制，能见度辅助，积雪路况地图' },
+      { id: 'a7', title: '快充站停留', tags: ['Charging','Rest'], en: 'Charging Stop', prompt: '快充站停留场景界面，充电进度可视化动画，充电功率曲线，预计充满时间，附近餐饮休息推荐，OTA更新进度，充电报告生成' },
+      { id: 'a8', title: '长途公路旅行', tags: ['Road Trip','Travel'], en: 'Road Trip', prompt: '长途公路旅行模式界面，全程路线规划，服务区分布标注，途经景点推荐，多人行程管理，旅途音乐氛围，里程碑节点提示' },
+      { id: 'a9', title: '隧道穿越场景', tags: ['Tunnel','Transition'], en: 'Tunnel Transit', prompt: '隧道穿越过渡场景HMI界面，自动亮度调节动效，GPS信号切换提示，隧道内导航保持，出口提前预警，视觉过渡动画，驾驶情境自适应UI' },
+      { id: 'a10', title: '海滨公路驾驶', tags: ['Coastal','Scenic'], en: 'Coastal Drive', prompt: '海滨公路休闲驾驶场景，明亮清新界面配色，风景模式激活，车窗控制快捷面板，海风温度提示，沿途景点地图标注，轻松驾驶氛围UI' },
+      { id: 'a11', title: '城市停车导航', tags: ['Parking','Urban'], en: 'Urban Parking', prompt: '城市停车导航场景界面，实时停车场余位显示，价格对比卡片，步行距离标注，电子停车缴费入口，车位预约功能，地下停车场引导UI' },
+      { id: 'a12', title: '早晨出发准备', tags: ['Morning','Routine'], en: 'Morning Departure', prompt: '清晨出发准备场景HMI界面，今日行程总览卡片，预计天气与路况，车内温度预热状态，常用目的地快捷导航，早间新闻简报，柔和晨光界面风格' },
+    ]
+  },
+  {
+    id: 'interaction-type',
+    name: '交互形态',
+    color: '#FFB347',
+    icon: '✋',
+    desc: '不同交互方式下的界面概念提示词',
+    prompts: [
+      { id: 'i1', title: '触控手势操作', tags: ['Touch','Gesture'], en: 'Touch Gesture', prompt: '基于触控手势的HMI界面设计，滑动缩放导航地图，捏合收展功能面板，长按快捷操作，多指触控交互反馈，手势轨迹可视化' },
+      { id: 'i2', title: '实体旋钮联动', tags: ['Knob','Physical'], en: 'Physical Knob', prompt: '实体旋钮与数字界面融合设计，旋转选择高亮状态，触觉反馈可视化，物理按键对应界面区域高亮，混合交互HMI界面' },
+      { id: 'i3', title: '眼动追踪控制', tags: ['Eye-tracking','Gaze'], en: 'Eye Tracking', prompt: '眼动追踪控制界面设计，视线焦点高亮区域，注视确认交互，眼神滚动浏览，自适应信息聚焦，低分心驾驶交互模式' },
+      { id: 'i4', title: '手势空中交互', tags: ['Mid-air','Gesture3D'], en: 'Mid-air Gesture', prompt: '手势识别空中交互界面，3D手势操控可视化，手部追踪轨迹显示，无接触操控高亮，悬浮菜单激活动效，手势指令反馈界面' },
+      { id: 'i5', title: '脑机接口概念', tags: ['BCI','Concept'], en: 'BCI Interface', prompt: '脑机接口概念座舱界面，神经信号可视化波形，意念操控状态指示，认知负荷监测仪表，意识流导航概念设计，未来感极强' },
+      { id: 'i6', title: '语音交互动效', tags: ['Voice Wave','Animation'], en: 'Voice Animation', prompt: '语音交互视觉反馈界面，声纹波形动画，语音识别进度环，关键词高亮显示，AI思考状态动效，语音指令历史面板' },
+      { id: 'i7', title: '情绪感知界面', tags: ['Emotion','Adaptive'], en: 'Emotion Sensing', prompt: '情绪感知自适应界面，驾驶员表情识别状态，情绪化色彩系统响应，舒缓/激活音乐推荐，驾驶风格动态调整，心理状态监控面板' },
+      { id: 'i8', title: '多人协作模式', tags: ['Multi-user','Collab'], en: 'Multi-user Mode', prompt: '多人协同智能座舱界面，驾驶员与副驾不同控制权限，共享导航规划，乘客娱乐独立控制，家庭出行个性化面板，权限切换可视化' },
+      { id: 'i9', title: '盲操无视线控制', tags: ['Blind Op','Haptic'], en: 'Blind Operation', prompt: '盲操无视线触控HMI界面，物理纹理边界触感反馈，大面积手势区域，语音+触觉双通道确认，极简操作路径，驾驶安全优先交互设计' },
+      { id: 'i10', title: '手机NFC碰一碰', tags: ['NFC','Mobile'], en: 'NFC Tap', prompt: 'NFC碰一碰车机互联界面，手机靠近瞬间激活动效，个人偏好一键同步，数字钥匙状态确认，账户切换动画，近场感应交互视觉反馈' },
+      { id: 'i11', title: '方向盘快捷操控', tags: ['Steering','Shortcut'], en: 'Steering Control', prompt: '方向盘快捷键映射HMI界面，按键功能可视化对应，操控状态实时高亮，左手/右手功能分区，驾驶模式快捷切换，拨片换挡确认动效' },
+      { id: 'i12', title: '儿童安全锁模式', tags: ['Child','Safety Lock'], en: 'Child Safety Mode', prompt: '儿童安全锁模式HMI界面，家长控制面板，后排权限限制可视化，内容过滤状态指示，紧急解锁确认流程，儿童友好界面切换，家庭安全模式激活动效' },
+    ]
+  },
+  {
+    id: 'brand-style',
+    name: '品牌方向',
+    color: '#50FAB0',
+    icon: '🏷',
+    desc: '对标主流汽车品牌设计语言的参考提示词',
+    prompts: [
+      { id: 'b1', title: '德系豪华风格', tags: ['German','Luxury'], en: 'German Luxury', prompt: '德系豪华品牌座舱界面，精准对称布局，金属银灰色系，精密机械质感UI，克制装饰细节，高精度仪表盘，BMW/奔驰/奥迪设计语言参考' },
+      { id: 'b2', title: '特斯拉极简风', tags: ['Tesla','Minimalism'], en: 'Tesla Minimal', prompt: '特斯拉风格超大竖屏界面，白色极简设计，全触控操作，最小化实体按键，软件定义功能布局，OTA升级提示，能源管理为核心' },
+      { id: 'b3', title: '中国新能源风', tags: ['China NEV','Future'], en: 'China NEV', prompt: '中国新能源汽车品牌HMI风格，科技感强，国风元素融合，大屏悬浮设计，AI助手中心化，问界/蔚来/小鹏设计语言，智能生态整合' },
+      { id: 'b4', title: '日系简约亲切', tags: ['Japanese','Friendly'], en: 'Japanese Minimal', prompt: '日系汽车品牌HMI风格，温馨简洁界面，米色暖调配色，圆润UI组件，人性化信息层级，自然材质质感，丰田/本田/日产设计语言' },
+      { id: 'b5', title: '超跑运动风格', tags: ['Sports','Performance'], en: 'Sports Performance', prompt: '超跑性能车座舱界面，红色激活色调，赛道模式UI，G值与加速度可视化，发动机状态监控，圈速计时面板，法拉利/保时捷风格' },
+      { id: 'b6', title: '越野硬派风格', tags: ['Off-road','Rugged'], en: 'Off-road Rugged', prompt: '越野硬派车型HMI设计，深色军绿配色，粗犷UI线条，地形感知面板，四驱模式切换，户外导航专项，牧马人/路虎风格' },
+      { id: 'b7', title: 'MPV家庭舒适', tags: ['MPV','Family'], en: 'MPV Family', prompt: '多用途家庭MPV座舱界面，温馨舒适视觉风格，后排乘客管理，儿童模式锁定，家庭出行行程规划，多媒体共享，埃尔法/奥德赛风格' },
+      { id: 'b8', title: '商务行政风格', tags: ['Business','Executive'], en: 'Business Executive', prompt: '商务行政轿车座舱界面，沉稳深色系，商务日历整合，电话会议面板，高效导航，隐私分区设计，宾利/迈巴赫风格参考' },
+      { id: 'b9', title: '北欧简约风格', tags: ['Nordic','Scandi'], en: 'Nordic Minimal', prompt: '北欧简约汽车HMI风格，米白浅木色系，自然材质质感，柔和圆角组件，极简功能分区，斯堪的纳维亚设计美学，沃尔沃/极星设计语言参考' },
+      { id: 'b10', title: '美式肌肉风格', tags: ['American','Muscle'], en: 'American Muscle', prompt: '美式肌肉车座舱界面设计，深黑红配色，仪表盘激进风格，大排量发动机数据可视化，赛道驾驶模式面板，道奇/福特马斯坦风格参考' },
+      { id: 'b11', title: '电动科技新势力', tags: ['EV','Startup'], en: 'EV Tech Startup', prompt: '新势力电动品牌HMI设计语言，大面积深色系，流动渐变激活色，AI功能优先布局，OTA升级动效，生态互联展示，Rivian/Lucid风格参考' },
+      { id: 'b12', title: '摩托车仪表风格', tags: ['Moto','Dashboard'], en: 'Moto Dashboard', prompt: '摩托车数字仪表盘HMI设计，圆形速度表核心布局，极简驾驶信息，骑行模式切换，防风视角信息层级，运动感极强配色，宝马/杜卡迪仪表参考' },
+    ]
+  },
+  {
+    id: 'color-palette',
+    name: '色彩系统',
+    color: '#FF9EFF',
+    icon: '🎨',
+    desc: '专项色彩方案提示词，用于控制AI图像生成的色调',
+    prompts: [
+      { id: 'c1', title: '深夜蓝黑系', tags: ['Dark Blue','Night'], en: 'Midnight Dark', prompt: '深夜蓝黑色调HMI界面，#0A0E1A深色背景，冷白文字，#4D9EFF蓝色激活色，低饱和度辅助色，暗色模式驾驶友好配色' },
+      { id: 'c2', title: '星空深蓝紫', tags: ['Cosmic','Purple'], en: 'Cosmic Purple', prompt: '星空深紫蓝色调座舱界面，午夜黑底色，#7B61FF紫色主调，星光金高亮，渐变光晕效果，宇宙感色彩系统' },
+      { id: 'c3', title: '极光绿霓虹', tags: ['Aurora','Green'], en: 'Aurora Green', prompt: '极光绿霓虹色调HMI界面，深黑背景，#00FF9F荧光绿激活色，青色渐变，类似极光光效的UI光晕，未来科技发光效果' },
+      { id: 'c4', title: '高亮白极简', tags: ['White','Pure'], en: 'Pure White', prompt: '高亮白色极简HMI界面，纯白底色，浅灰分割线，黑色主文字，极少量品牌色点缀，最大化留白，日间模式清晰易读' },
+      { id: 'c5', title: '暖金豪华系', tags: ['Gold','Warm'], en: 'Warm Gold', prompt: '暖金豪华色调座舱界面，深棕黑底色，#C9A84C金色主调，香槟色文字，皮革质感纹理，金属高光效果，豪华品牌专属' },
+      { id: 'c6', title: '中国红科技', tags: ['Red','China'], en: 'China Red Tech', prompt: '中国红科技风HMI界面，深黑背景，#E63946中国红激活色，金属银辅色，东方美学元素，科技与传统融合配色系统' },
+      { id: 'c7', title: '冰川白银灰', tags: ['Ice','Silver'], en: 'Ice Silver', prompt: '冰川银白色调智能座舱界面，纯净白底，冷金属银色UI组件，冰蓝色高亮，极简北欧风格配色，清晨日光感界面' },
+      { id: 'c8', title: '火焰橙活力', tags: ['Orange','Energy'], en: 'Energy Orange', prompt: '火焰橙活力色调运动HMI界面，深灰黑底，#FF6B35活力橙主调，红橙渐变，运动激情氛围，性能车激活态配色' },
+      { id: 'c9', title: '森林沉绿系', tags: ['Forest','Green'], en: 'Forest Green', prompt: '森林沉绿色调座舱界面，#1B3A2D深绿底色，#4CAF7D绿色激活色，米白辅色文字，自然生态感配色，环保品牌专属色彩系统' },
+      { id: 'c10', title: '樱花粉柔系', tags: ['Sakura','Soft'], en: 'Sakura Soft', prompt: '樱花粉柔和色调HMI界面，象牙白底色，#FFB7C5樱花粉主调，金色高光点缀，温柔优雅氛围，女性向高端车型配色方案' },
+      { id: 'c11', title: '钛金属银白', tags: ['Titanium','Metal'], en: 'Titanium Silver', prompt: '钛金属银白色调HMI界面，#C0C5CC冷银底色，镜面金属质感，纯白高光，冷峻科技感，无色系极致简约，工业设计感配色' },
+      { id: 'c12', title: '量子蓝紫渐变', tags: ['Quantum','Gradient'], en: 'Quantum Gradient', prompt: '量子蓝紫渐变色调座舱界面，#0A0A2E深空底色，#6E40C9至#0099FF渐变主调，等离子体光效，量子计算美学，高能粒子视觉感，顶级科技品牌配色' },
+    ]
+  },
+  {
+    id: 'render-quality',
+    name: '渲染质量',
+    color: '#64B5F6',
+    icon: '✨',
+    desc: '控制AI图像渲染精度和画质的技术提示词',
+    prompts: [
+      { id: 'r1', title: '超高清渲染', tags: ['8K','Photorealistic'], en: 'Ultra HD Render', prompt: '超高清照片级渲染，8K分辨率，ray tracing光线追踪，photorealistic材质细节，显示器像素级精度，印刷品质UI截图效果' },
+      { id: 'r2', title: '概念设计稿风', tags: ['Sketch','Concept'], en: 'Design Sketch', prompt: '概念设计草图风格，线稿与色彩结合，设计标注说明，设计师手稿质感，白纸蓝线风格，专业UX设计文档效果' },
+      { id: 'r3', title: 'Keynote演示风', tags: ['Presentation','Clean'], en: 'Keynote Style', prompt: 'Apple Keynote演示风格渲染，纯净背景，产品级质感展示，完美光影，发布会级别呈现，设备实体展示效果' },
+      { id: 'r4', title: '等距3D视图', tags: ['Isometric','3D'], en: 'Isometric 3D', prompt: '等距3D视角界面展示，车舱三维剖面，UI组件立体化呈现，科技感等轴测图，清晰空间关系，产品概念展示' },
+      { id: 'r5', title: '黑色影棚风', tags: ['Studio','Dark BG'], en: 'Dark Studio', prompt: '影棚深黑背景产品展示，车载屏幕发光效果，完美光圈光晕，屏幕亮度激活感，暗环境高对比展示，科技产品摄影风格' },
+      { id: 'r6', title: '透视爆炸图', tags: ['Exploded','Technical'], en: 'Exploded View', prompt: '技术透视爆炸图风格，座舱系统组件分解展示，层级关系清晰，技术文档美学，每层组件标注，工程图纸精度感' },
+      { id: 'r7', title: '动态模糊效果', tags: ['Motion Blur','Dynamic'], en: 'Motion Blur', prompt: '动态模糊运动感效果，速度感UI视觉，运动拖影效果，时间曝光风格，车辆行进状态，动感视觉感受渲染' },
+      { id: 'r8', title: '夜间真实感', tags: ['Night','Realistic'], en: 'Night Realistic', prompt: '夜间真实环境渲染，座舱内光线分布，屏幕光源照射效果，真实材质反光，夜间驾驶员视角，电影质感光影' },
+      { id: 'r9', title: 'UI流程分镜图', tags: ['Storyboard','Flow'], en: 'UI Storyboard', prompt: 'HMI交互流程分镜图风格，多帧连续状态展示，交互箭头标注，状态切换说明，用户故事可视化，设计提案文档风格，清晰白底专业感' },
+      { id: 'r10', title: '响应式多屏展示', tags: ['Responsive','Multi-screen'], en: 'Multi-screen', prompt: '多屏尺寸响应式展示渲染，仪表盘+中控+HUD三屏同框，内容协同展示，统一设计语言跨屏呈现，设备生态展示风格，产品线完整图' },
+      { id: 'r11', title: 'AR实景叠加效果', tags: ['AR','Mixed Reality'], en: 'AR Overlay', prompt: 'AR增强现实实景叠加效果渲染，真实道路场景+数字UI叠加，半透明信息层，空间感交互元素，混合现实驾驶视角，未来HUD效果图' },
+      { id: 'r12', title: '用户测试截图风', tags: ['Usability','Testing'], en: 'Usability Test', prompt: '用户可用性测试场景风格渲染，真实驾驶员操作视角，眼动热力图叠加，点击路径轨迹标注，任务完成率数据标注，研究报告专业呈现风格' },
+    ]
+  },
+];
+
+// ── STATE ──
+let currentCat = 'all';
+let searchQuery = '';
+let viewMode = 'grid';
+let favorites = new Set(JSON.parse(localStorage.getItem('hmi_favs') || '[]'));
+
+// ── INIT ──
+function init() {
+  buildNav();
+  renderAll();
+  updateStats();
+}
+
+function buildNav() {
+  const nav = document.getElementById('navItems');
+  const total = CATEGORIES.reduce((s, c) => s + c.prompts.length, 0);
+  document.getElementById('totalCount').textContent = total;
+
+  let html = `<div class="nav-item ${currentCat==='all'?'active':''}" onclick="setCat('all')">
+    <div class="nav-dot" style="background:#888"></div>全部提示词
+    <span class="nav-count">${total}</span>
+  </div>
+  <div class="nav-item ${currentCat==='favorites'?'active':''}" onclick="setCat('favorites')">
+    <div class="nav-dot" style="background:#FFB347"></div>⭐ 我的收藏
+    <span class="nav-count" id="navFavCount">${favorites.size}</span>
+  </div>`;
+
+  CATEGORIES.forEach(cat => {
+    html += `<div class="nav-item ${currentCat===cat.id?'active':''}" onclick="setCat('${cat.id}')">
+      <div class="nav-dot" style="background:${cat.color}"></div>
+      ${cat.icon} ${cat.name}
+      <span class="nav-count">${cat.prompts.length}</span>
+    </div>`;
+  });
+
+  nav.innerHTML = html;
+}
+
+function setCat(id) {
+  currentCat = id;
+  buildNav();
+  renderAll();
+}
+
+function onSearch() {
+  searchQuery = document.getElementById('searchInput').value.toLowerCase();
+  renderAll();
+}
+
+function setView(v) {
+  viewMode = v;
+  document.getElementById('gridBtn').classList.toggle('active', v === 'grid');
+  document.getElementById('listBtn').classList.toggle('active', v === 'list');
+  renderAll();
+}
+
+function getFilteredData() {
+  let cats = CATEGORIES;
+  if (currentCat === 'favorites') {
+    return [{
+      id: 'favorites', name: '我的收藏', color: '#FFB347', icon: '⭐',
+      desc: '你收藏的提示词',
+      prompts: CATEGORIES.flatMap(c => c.prompts).filter(p => favorites.has(p.id))
+    }];
+  }
+  if (currentCat !== 'all') {
+    cats = cats.filter(c => c.id === currentCat);
+  }
+  if (searchQuery) {
+    cats = cats.map(c => ({
+      ...c,
+      prompts: c.prompts.filter(p =>
+        p.title.toLowerCase().includes(searchQuery) ||
+        p.prompt.toLowerCase().includes(searchQuery) ||
+        p.tags.some(t => t.toLowerCase().includes(searchQuery)) ||
+        p.en.toLowerCase().includes(searchQuery)
+      )
+    })).filter(c => c.prompts.length > 0);
+  }
+  return cats;
+}
+
+function renderAll() {
+  const data = getFilteredData();
+  const content = document.getElementById('mainContent');
+  let visible = 0;
+
+  if (data.length === 0) {
+    content.innerHTML = `<div class="empty-state">没有找到匹配的提示词，尝试其他关键词 🔍</div>`;
+    document.getElementById('visibleCount').textContent = 0;
+    return;
+  }
+
+  // Builder (only on all/style categories)
+  let builderHtml = '';
+  if (currentCat === 'all' && !searchQuery) {
+    builderHtml = buildBuilderHtml();
+  }
+
+  let html = builderHtml;
+
+  data.forEach((cat, ci) => {
+    if (cat.prompts.length === 0) return;
+    visible += cat.prompts.length;
+
+    html += `<div id="section-${cat.id}">
+      <div class="section-head">
+        <div class="section-title">
+          <div class="dot" style="background:${cat.color}"></div>
+          ${cat.icon} ${cat.name}
+        </div>
+        <span class="section-badge" style="border-color:${cat.color}22;color:${cat.color}">${cat.prompts.length} 条</span>
+      </div>
+      <div class="prompt-grid ${viewMode==='list'?'list-view':''}">`;
+
+    cat.prompts.forEach((p, pi) => {
+      const isFav = favorites.has(p.id);
+      html += `<div class="prompt-card ${viewMode==='list'?'list-view':''}" style="animation-delay:${(pi%12)*0.03}s">
+        <div class="card-top">
+          <div class="card-tags-row">
+            ${p.tags.map(t => `<span class="ctag" style="color:${cat.color};border-color:${cat.color}33;background:${cat.color}11">${t}</span>`).join('')}
+          </div>
+        </div>
+        <div class="card-title">${p.title}<span style="color:var(--text3);font-weight:400;font-size:0.75rem;margin-left:6px">${p.en}</span></div>
+        <div class="prompt-text-wrap">
+          <div class="prompt-text" title="点击卡片展开全文">${p.prompt}</div>
+        </div>
+        <div class="card-actions">
+          <button class="copy-btn" onclick="copyPrompt(this,'${p.id}')">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            复制提示词
+          </button>
+          <button class="copy-btn" onclick="copyPromptEN(this,'${p.id}')" title="复制英文版">EN</button>
+          <button class="fav-btn ${isFav?'active':''}" onclick="toggleFav('${p.id}',this)" title="${isFav?'取消收藏':'添加收藏'}">
+            <svg fill="${isFav?'currentColor':'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+          </button>
+          <span class="char-count">${p.prompt.length}字</span>
+        </div>
+      </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  content.innerHTML = html;
+  document.getElementById('visibleCount').textContent = visible;
+  updateStats();
+}
+
+function buildBuilderHtml() {
+  const styles = CATEGORIES.find(c=>c.id==='visual-style').prompts.map(p=>`<option value="${p.id}">${p.title}</option>`).join('');
+  const screens = CATEGORIES.find(c=>c.id==='screen-type').prompts.map(p=>`<option value="${p.id}">${p.title}</option>`).join('');
+  const funcs = CATEGORIES.find(c=>c.id==='function-module').prompts.map(p=>`<option value="${p.id}">${p.title}</option>`).join('');
+  const colors = CATEGORIES.find(c=>c.id==='color-palette').prompts.map(p=>`<option value="${p.id}">${p.title}</option>`).join('');
+  const renders = CATEGORIES.find(c=>c.id==='render-quality').prompts.map(p=>`<option value="${p.id}">${p.title}</option>`).join('');
+
+  return `<div class="builder-panel">
+    <div class="builder-title">
+      <svg width="16" height="16" fill="none" stroke="#4D9EFF" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+      🛠 提示词组合生成器
+      <span style="font-size:0.65rem;font-weight:400;color:var(--text3);margin-left:4px">选择各维度参数，自动合成完整提示词</span>
+    </div>
+    <div class="builder-grid">
+      <div>
+        <div class="builder-label">视觉风格</div>
+        <select class="builder-select" id="sel-style" onchange="buildPrompt()">
+          <option value="">-- 选择风格 --</option>${styles}
+        </select>
+      </div>
+      <div>
+        <div class="builder-label">屏幕形态</div>
+        <select class="builder-select" id="sel-screen" onchange="buildPrompt()">
+          <option value="">-- 选择屏幕 --</option>${screens}
+        </select>
+      </div>
+      <div>
+        <div class="builder-label">功能模块</div>
+        <select class="builder-select" id="sel-func" onchange="buildPrompt()">
+          <option value="">-- 选择功能 --</option>${funcs}
+        </select>
+      </div>
+      <div>
+        <div class="builder-label">色彩系统</div>
+        <select class="builder-select" id="sel-color" onchange="buildPrompt()">
+          <option value="">-- 选择色调 --</option>${colors}
+        </select>
+      </div>
+      <div>
+        <div class="builder-label">渲染质量</div>
+        <select class="builder-select" id="sel-render" onchange="buildPrompt()">
+          <option value="">-- 选择质量 --</option>${renders}
+        </select>
+      </div>
+    </div>
+    <div class="builder-label">生成结果</div>
+    <div class="builder-output" id="builderOutput">← 从上方选择至少两个维度开始组合</div>
+    <div class="builder-actions">
+      <button class="btn-primary" onclick="copyBuilderPrompt()">复制组合提示词</button>
+      <button class="btn-ghost" onclick="resetBuilder()">重置</button>
+    </div>
+  </div>`;
+}
+
+function buildPrompt() {
+  const ids = ['sel-style','sel-screen','sel-func','sel-color','sel-render'].map(id => document.getElementById(id)?.value).filter(Boolean);
+  if (ids.length < 2) {
+    document.getElementById('builderOutput').textContent = '← 请至少选择两个维度';
+    return;
+  }
+  const allPrompts = CATEGORIES.flatMap(c => c.prompts);
+  const parts = ids.map(id => allPrompts.find(p => p.id === id)?.prompt).filter(Boolean);
+  const combined = parts.join('，') + '，超高清4K渲染，专业HMI界面设计图';
+  document.getElementById('builderOutput').textContent = combined;
+}
+
+function copyBuilderPrompt() {
+  const text = document.getElementById('builderOutput')?.textContent;
+  if (!text || text.includes('←')) return;
+  navigator.clipboard.writeText(text).then(() => showToast('已复制组合提示词 ✓'));
+}
+
+function resetBuilder() {
+  ['sel-style','sel-screen','sel-func','sel-color','sel-render'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('builderOutput').textContent = '← 从上方选择至少两个维度开始组合';
+}
+
+function getPromptById(id) {
+  return CATEGORIES.flatMap(c => c.prompts).find(p => p.id === id);
+}
+
+function copyPrompt(btn, id) {
+  const p = getPromptById(id);
+  if (!p) return;
+  navigator.clipboard.writeText(p.prompt).then(() => {
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="11" height="11"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> 已复制`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="11" height="11"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg> 复制提示词`;
+    }, 2000);
+    showToast();
+  });
+}
+
+function copyPromptEN(btn, id) {
+  const p = getPromptById(id);
+  if (!p) return;
+  // Generate English version
+  const en = `Smart cabin HMI interface, ${p.en} style, automotive UI design, car interior display, high-end vehicle HMI, ultra HD render, professional UI concept`;
+  navigator.clipboard.writeText(en).then(() => {
+    btn.classList.add('copied'); btn.textContent = 'Copied!';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent = 'EN'; }, 2000);
+    showToast('英文提示词已复制');
+  });
+}
+
+function toggleFav(id, btn) {
+  if (favorites.has(id)) { favorites.delete(id); btn.classList.remove('active'); btn.querySelector('svg').setAttribute('fill','none'); }
+  else { favorites.add(id); btn.classList.add('active'); btn.querySelector('svg').setAttribute('fill','currentColor'); }
+  localStorage.setItem('hmi_favs', JSON.stringify([...favorites]));
+  updateStats();
+  document.getElementById('navFavCount').textContent = favorites.size;
+}
+
+function updateStats() {
+  document.getElementById('favCount').textContent = favorites.size;
+}
+
+function showToast(msg = '已复制到剪贴板 ✓') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+init();
+</script>
+</body>
+</html>
